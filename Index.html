@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="缩写速查">
+<meta name="theme-color" content="#2563eb">
+<title>缩写速查 AbbrNote</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,
+                "PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:#f4f5f7;color:#1b2330;font-size:15px;line-height:1.5;padding-bottom:40px;
+  }
+  /* ---------- 顶部 ---------- */
+  header{
+    position:sticky;top:0;z-index:20;
+    background:rgba(244,245,247,.92);backdrop-filter:saturate(180%) blur(10px);
+    padding:10px 12px 10px;border-bottom:1px solid #e3e6ea;
+  }
+  h1{font-size:16px;margin:0 0 8px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .count{font-size:12px;color:#94a3b8;font-weight:400}
+  .search{display:flex;gap:8px}
+  .search input{
+    flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid #d8dce3;
+    background:#fff;font-size:16px;outline:none;
+  }
+  .search input:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  button{font-family:inherit;font-size:14px;cursor:pointer}
+  .btn{border:1px solid #d8dce3;background:#fff;color:#1b2330;padding:9px 12px;border-radius:10px;
+       white-space:nowrap;transition:.12s}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:#2563eb;border-color:#2563eb;color:#fff}
+  .btn:disabled{opacity:.55;cursor:default}
+  .toolbar{display:flex;gap:8px;margin-top:8px;overflow-x:auto;padding-bottom:2px}
+  /* ---------- 主体 ---------- */
+  main{padding:12px}
+  .empty{text-align:center;color:#94a3b8;font-size:14px;padding:44px 20px;line-height:1.8}
+  .item{background:#fff;border:1px solid #e3e6ea;border-radius:12px;padding:12px 14px;
+        margin-bottom:10px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .top{display:flex;align-items:center;gap:8px}
+  .abbr{font-weight:700;font-size:17px;letter-spacing:.6px;color:#0f172a;word-break:break-word}
+  .icon{border:none;background:transparent;font-size:15px;color:#94a3b8;padding:2px 6px;border-radius:6px}
+  .icon:hover{background:#f1f5f9}
+  .meaning{margin-top:6px;font-size:14px;color:#334155;white-space:pre-wrap;word-break:break-word}
+  .note{margin-top:4px;font-size:13px;color:#64748b;white-space:pre-wrap;word-break:break-word}
+  .tags{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+  .tag{font-size:12px;color:#2563eb;background:#e8effe;padding:2px 8px;border-radius:999px}
+  .actions{margin-top:10px;display:flex;gap:8px}
+  .actions button{font-size:13px;padding:5px 10px;border-radius:8px;border:1px solid #e3e6ea;
+                  background:#f8fafc;color:#475569}
+  .actions button[data-act="del"]{color:#dc2626}
+  /* ---------- 网络检索结果 ---------- */
+  .results{background:#fff;border:1px solid #e3e6ea;border-radius:12px;padding:10px 12px;margin-bottom:12px}
+  .results h2{font-size:13px;margin:0 0 6px;color:#64748b;font-weight:600}
+  .res{padding:9px 0;border-top:1px dashed #e8ecf1}
+  .res:first-of-type{border-top:none;padding-top:2px}
+  .src{font-size:11px;color:#94a3b8;background:#f1f5f9;padding:1px 6px;border-radius:4px;margin-right:6px}
+  .rt{font-size:14px;font-weight:600}
+  .rb{font-size:13px;color:#475569;margin-top:3px;word-break:break-word}
+  .ra{margin-top:6px;display:flex;gap:10px}
+  .ra a,.ra button{font-size:12px;color:#2563eb;background:none;border:none;padding:0;text-decoration:none}
+  /* ---------- 弹窗 ---------- */
+  dialog{border:none;border-radius:14px;padding:0;width:min(92vw,420px);
+         box-shadow:0 20px 50px rgba(15,23,42,.25)}
+  dialog::backdrop{background:rgba(15,23,42,.45)}
+  form{padding:16px;display:flex;flex-direction:column;gap:10px}
+  form h3{margin:0 0 2px;font-size:16px}
+  label{font-size:13px;color:#475569;display:flex;flex-direction:column;gap:4px}
+  input,textarea{font-family:inherit;font-size:15px;padding:9px 11px;border:1px solid #d8dce3;
+                 border-radius:9px;outline:none;width:100%}
+  input:focus,textarea:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  textarea{resize:vertical}
+  .dlg-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+  /* ---------- Toast ---------- */
+  #toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,12px);
+         background:rgba(15,23,42,.9);color:#fff;padding:8px 16px;border-radius:999px;
+         font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:100}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>缩写速查 <span class="count" id="count"></span></h1>
+  <div class="search">
+    <input id="q" type="search" placeholder="搜索缩写 / 释义 / 标签，或输入要联网查的词…">
+    <button class="btn" id="btnOnline">🌐 检索</button>
+  </div>
+  <div class="toolbar">
+    <button class="btn primary" id="btnAdd">＋ 新增</button>
+    <button class="btn" id="btnExport">导出备份</button>
+    <button class="btn" id="btnImport">导入备份</button>
+    <input type="file" id="fileInput" accept="application/json,.json" hidden>
+  </div>
+</header>
+
+<main>
+  <section class="results" id="onlineBox" hidden></section>
+  <section id="list"></section>
+</main>
+
+<dialog id="dlg">
+  <form id="form">
+    <h3 id="dlgTitle">新增条目</h3>
+    <label>缩写 <input id="f-abbr" autocomplete="off" placeholder="如 WHO"></label>
+    <label>释义 <textarea id="f-meaning" rows="3" placeholder="World Health Organization 世界卫生组织"></textarea></label>
+    <label>备注 <textarea id="f-note" rows="2" placeholder="可选，比如出处 / 使用场景"></textarea></label>
+    <label>标签（逗号分隔） <input id="f-tags" placeholder="医学, 国际组织"></label>
+    <div class="dlg-actions">
+      <button type="button" class="btn" id="btnCancel">取消</button>
+      <button type="submit" class="btn primary">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+/* =========================================================
+   缩写速查 AbbrNote —— 单文件本地应用
+   数据保存在浏览器 localStorage，键名 abbrnote.v1
+   ========================================================= */
+
+const STORE_KEY = 'abbrnote.v1';
+const $ = s => document.querySelector(s);
+
+let data = [];          // 所有本地条目
+let editingId = null;   // 正在编辑的条目 id
+let onlineResults = []; // 网络检索结果缓存
+let onlineTerm = '';    // 本次检索的关键词
+
+/* ---------------- 工具函数 ---------------- */
+function esc(s){
+  return String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+function newId(){
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+function safeUrl(u){
+  return /^https?:\/\//i.test(u || '') ? u : '';
+}
+function stripHtml(html){
+  const doc = new DOMParser().parseFromString(html || '', 'text/html');
+  return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
+}
+function toast(msg){
+  let t = document.getElementById('toast');
+  if(!t){ t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 1600);
+}
+async function copyText(text){
+  try{
+    await navigator.clipboard.writeText(text);
+    return true;
+  }catch(e){
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try{ ok = document.execCommand('copy'); }catch(_){}
+    ta.remove();
+    return ok;
+  }
+}
+
+/* ---------------- 存取 ---------------- */
+function load(){
+  try{
+    const raw = JSON.parse(localStorage.getItem(STORE_KEY));
+    data = Array.isArray(raw) ? raw : [];
+  }catch(e){
+    data = [];
+  }
+}
+function persist(){
+  try{
+    localStorage.setItem(STORE_KEY, JSON.stringify(data));
+  }catch(e){
+    alert('保存失败：浏览器存储空间可能已满，请先导出备份。');
+  }
+}
+
+/* ---------------- 渲染列表 ---------------- */
+function render(){
+  const q = $('#q').value.trim().toLowerCase();
+  let list = data.slice();
+
+  if(q){
+    list = list.filter(e =>
+      (e.abbr || '').toLowerCase().includes(q) ||
+      (e.meaning || '').toLowerCase().includes(q) ||
+      (e.note || '').toLowerCase().includes(q) ||
+      (e.tags || []).join(' ').toLowerCase().includes(q)
+    );
+  }
+  list.sort((a, b) => (a.abbr || '').localeCompare(b.abbr || ''));
+
+  $('#count').textContent = data.length ? `${data.length} 条` : '';
+
+  const box = $('#list');
+  if(!list.length){
+    box.innerHTML = data.length
+      ? `<div class="empty">没有匹配「${esc(q)}」的条目</div>`
+      : `<div class="empty">
+           还没有任何记录。<br>
+           点击左上角「＋ 新增」手动录入，<br>
+           或在搜索框输入缩写后点「🌐 检索」联网查找。
+         </div>`;
+    return;
+  }
+  box.innerHTML = list.map(cardHtml).join('');
+}
+
+function cardHtml(e){
+  const tags = (e.tags && e.tags.length)
+    ? `<div class="tags">${e.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>`
+    : '';
+  const note = e.note ? `<div class="note">${esc(e.note)}</div>` : '';
+  return `<article class="item" data-id="${esc(e.id)}">
+    <div class="top">
+      <div class="abbr">${esc(e.abbr)}</div>
+      <button class="icon" data-act="copy" title="复制">⧉</button>
+    </div>
+    <div class="meaning">${esc(e.meaning)}</div>
+    ${note}
+    ${tags}
+    <div class="actions">
+      <button data-act="edit">编辑</button>
+      <button data-act="del">删除</button>
+    </div>
+  </article>`;
+}
+
+/* ---------------- 列表交互 ---------------- */
+$('#list').addEventListener('click', async ev => {
+  const btn = ev.target.closest('button[data-act]');
+  if(!btn) return;
+  const itemEl = btn.closest('.item');
+  const item = data.find(x => x.id === itemEl.dataset.id);
+  if(!item) return;
+
+  if(btn.dataset.act === 'del'){
+    if(confirm(`删除「${item.abbr}」？此操作不可撤销。`)){
+      data = data.filter(x => x.id !== item.id);
+      persist(); render();
+      toast('已删除');
+    }
+  } else if(btn.dataset.act === 'edit'){
+    openDialog(item);
+  } else if(btn.dataset.act === 'copy'){
+    const ok = await copyText(`${item.abbr} — ${item.meaning}`);
+    toast(ok ? '已复制' : '复制失败，请手动长按选择');
+  }
+});
+
+/* ---------------- 弹窗 ---------------- */
+function openDialog(item){
+  editingId = item ? item.id : null;
+  $('#dlgTitle').textContent = item ? '编辑条目' : '新增条目';
+  $('#f-abbr').value    = item ? item.abbr : '';
+  $('#f-meaning').value = item ? item.meaning : '';
+  $('#f-note').value    = item ? (item.note || '') : '';
+  $('#f-tags').value    = item ? (item.tags || []).join(', ') : '';
+  $('#dlg').showModal();
+  $('#f-abbr').focus();
+}
+
+$('#btnAdd').addEventListener('click', () => openDialog(null));
+$('#btnCancel').addEventListener('click', () => $('#dlg').close());
+
+$('#form').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const abbr    = $('#f-abbr').value.trim();
+  const meaning = $('#f-meaning').value.trim();
+  if(!abbr || !meaning){
+    alert('缩写和释义都不能为空');
+    return;
+  }
+  const note = $('#f-note').value.trim();
+  const tags = $('#f-tags').value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+
+  if(editingId){
+    const it = data.find(x => x.id === editingId);
+    if(it) Object.assign(it, { abbr, meaning, note, tags, updatedAt: Date.now() });
+  } else {
+    data.push({ id: newId(), abbr, meaning, note, tags, updatedAt: Date.now() });
+  }
+  persist();
+  render();
+  $('#dlg').close();
+  toast('已保存');
+});
+
+/* ---------------- 搜索框实时过滤 ---------------- */
+$('#q').addEventListener('input', render);
+
+/* ---------------- 网络检索 ---------------- */
+$('#btnOnline').addEventListener('click', async () => {
+  const term = $('#q').value.trim();
+  if(!term){
+    alert('请先在搜索框输入要查的缩写或英文单词');
+    $('#q').focus();
+    return;
+  }
+  const btn = $('#btnOnline');
+  btn.disabled = true;
+  btn.textContent = '检索中…';
+
+  onlineTerm = term;
+  const settled = await Promise.allSettled([
+    fetchWikipedia(term),
+    fetchDictionary(term),
+    fetchDuckDuckGo(term)
+  ]);
+
+  const all = [];
+  settled.forEach(s => { if(s.status === 'fulfilled') all.push(...s.value); });
+
+  // 简单去重
+  const seen = new Set();
+  onlineResults = all.filter(r => {
+    const key = (r.snippet || '').slice(0, 60);
+    if(!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, 20);
+
+  btn.disabled = false;
+  btn.textContent = '🌐 检索';
+
+  renderOnline();
+  if(!onlineResults.length){
+    alert('没有找到结果。可能是网络受限（某些网络无法访问维基百科），或该缩写没有公开释义。');
+  }
+});
+
+/* --- 源 1：维基百科（支持 CORS） --- */
+async function fetchWikipedia(term){
+  const url = 'https://en.wikipedia.org/w/api.php'
+    + '?action=query&list=search&format=json&origin=*'
+    + '&srlimit=8&srsearch=' + encodeURIComponent(term);
+  const res = await fetch(url);
+  if(!res.ok) throw new Error('wiki ' + res.status);
+  const json = await res.json();
+  return (json.query && json.query.search || []).map(s => ({
+    source: 'Wikipedia',
+    title: s.title,
+    snippet: stripHtml(s.snippet),
+    link: 'https://en.wikipedia.org/wiki/' + encodeURIComponent(s.title.replace(/ /g, '_'))
+  }));
+}
+
+/* --- 源 2：dictionaryapi.dev 英英词典（免费无 key） --- */
+async function fetchDictionary(term){
+  const url = 'https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(term);
+  const res = await fetch(url);
+  if(!res.ok) throw new Error('dict ' + res.status);
+  const json = await res.json();
+  const out = [];
+  (Array.isArray(json) ? json : []).forEach(entry => {
+    (entry.meanings || []).forEach(m => {
+      (m.definitions || []).slice(0, 2).forEach(d => {
+        out.push({
+          source: 'Dictionary' + (m.partOfSpeech ? ' · ' + m.partOfSpeech : ''),
+          title: entry.word || term,
+          snippet: d.definition,
+          link: (entry.sourceUrls && entry.sourceUrls[0]) || ''
+        });
+      });
+    });
+  });
+  return out;
+}
+
+/* --- 源 3：DuckDuckGo 即时答案（部分网络可用） --- */
+async function fetchDuckDuckGo(term){
+  const url = 'https://api.duckduckgo.com/?format=json&no_html=1'
+    + '&q=' + encodeURIComponent(term);
+  const res = await fetch(url);
+  if(!res.ok) throw new Error('ddg ' + res.status);
+  const json = await res.json();
+  const out = [];
+  if(json.AbstractText){
+    out.push({
+      source: 'DuckDuckGo',
+      title: json.Heading || term,
+      snippet: json.AbstractText,
+      link: json.AbstractURL || ''
+    });
+  }
+  (json.RelatedTopics || []).slice(0, 6).forEach(t => {
+    if(t.Text) out.push({ source: 'DuckDuckGo', title: term, snippet: t.Text, link: t.FirstURL || '' });
+  });
+  return out;
+}
+
+/* --- 渲染检索结果 --- */
+function renderOnline(){
+  const box = $('#onlineBox');
+  if(!onlineResults.length){ box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = `<h2>网络检索结果：${esc(onlineTerm)}（${onlineResults.length} 条）</h2>`
+    + onlineResults.map((r, i) => {
+        const link = safeUrl(r.link);
+        return `<div class="res">
+          <div><span class="src">${esc(r.source)}</span><span class="rt">${esc(r.title)}</span></div>
+          <div class="rb">${esc(r.snippet)}</div>
+          <div class="ra">
+            ${link ? `<a href="${esc(link)}" target="_blank" rel="noreferrer noopener">查看来源 ↗</a>` : ''}
+            <button data-idx="${i}">＋ 收录到本地</button>
+          </div>
+        </div>`;
+      }).join('');
+}
+
+$('#onlineBox').addEventListener('click', ev => {
+  const btn = ev.target.closest('button[data-idx]');
+  if(!btn) return;
+  const r = onlineResults[+btn.dataset.idx];
+  if(!r) return;
+  openDialog(null);
+  $('#f-abbr').value    = onlineTerm;
+  $('#f-meaning').value = r.snippet;
+  $('#f-note').value    = `来源：${r.source}${r.link ? '\n' + r.link : ''}`;
+  $('#f-meaning').focus();
+});
+
+/* ---------------- 导入 / 导出 ---------------- */
+$('#btnExport').addEventListener('click', () => {
+  if(!data.length){ alert('还没有可导出的内容'); return; }
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `abbrnote-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(a.href);
+  toast('已导出备份文件');
+});
+
+$('#btnImport').addEventListener('click', () => $('#fileInput').click());
+
+$('#fileInput').addEventListener('change', async ev => {
+  const file = ev.target.files && ev.target.files[0];
+  if(!file) return;
+  try{
+    const arr = JSON.parse(await file.text());
+    if(!Array.isArray(arr)) throw new Error('文件内容不是数组');
+    const ids = new Set(data.map(x => x.id));
+    let added = 0;
+    arr.forEach(x => {
+      if(!x || !x.abbr) return;
+      const item = {
+        id: x.id || newId(),
+        abbr: String(x.abbr),
+        meaning: String(x.meaning || ''),
+        note: String(x.note || ''),
+        tags: Array.isArray(x.tags) ? x.tags.map(String) : [],
+        updatedAt: x.updatedAt || Date.now()
+      };
+      if(!ids.has(item.id)){ data.push(item); ids.add(item.id); added++; }
+    });
+    persist(); render();
+    alert(`导入完成，新增 ${added} 条（重复项已跳过）`);
+  }catch(err){
+    alert('导入失败：' + err.message);
+  }
+  ev.target.value = '';
+});
+
+/* ---------------- 启动 ---------------- */
+load();
+render();
+</script>
+</body>
+</html>
